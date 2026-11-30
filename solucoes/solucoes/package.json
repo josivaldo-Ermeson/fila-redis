@@ -1,0 +1,23 @@
+{
+  "name": "fila-redis-solucoes",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "benchmark": "node filas-redis/benchmark.js",
+    "api:redis": "node filas-redis/api.js",
+    "worker:redis": "node filas-redis/worker.js",
+    "api:pdf": "node pdf-fila/api.js",
+    "worker:pdf": "node pdf-fila/worker.js",
+    "api:bullmq": "node 09-bullmq/api.js",
+    "worker:bullmq": "node 09-bullmq/worker.js",
+    "streams": "node 08-streams/demo.js"
+  },
+  "dependencies": {
+    "bullmq": "6.7.0",
+    "express": "5.3.0",
+    "multer": "2.5.0",
+    "pdf-parse": "2.4.5",
+    "redis": "6.3.1"
+  }
+}

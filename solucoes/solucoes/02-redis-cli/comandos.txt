@@ -1,0 +1,28 @@
+# Redis deve estar ativo. Cada bloco é uma execução independente.
+
+# LPUSH + RPOP: FIFO
+DEL fila:atendimento
+LPUSH fila:atendimento Ana Bruno Carla Diego Eva
+RPOP fila:atendimento
+RPOP fila:atendimento
+LINDEX fila:atendimento 0
+LLEN fila:atendimento
+# Saídas: Ana, Bruno, Eva, 3
+
+# RPUSH + LPOP: FIFO (a mesma ordem de atendimento)
+DEL fila:atendimento
+RPUSH fila:atendimento Ana Bruno Carla Diego Eva
+LPOP fila:atendimento
+LPOP fila:atendimento
+LINDEX fila:atendimento 0
+LLEN fila:atendimento
+# Saídas: Ana, Bruno, Carla, 3
+
+# LPUSH + LPOP: LIFO (o mais recente sai primeiro)
+DEL fila:atendimento
+LPUSH fila:atendimento Ana Bruno Carla Diego Eva
+LPOP fila:atendimento
+LPOP fila:atendimento
+LINDEX fila:atendimento 0
+LLEN fila:atendimento
+# Saídas: Eva, Diego, Carla, 3

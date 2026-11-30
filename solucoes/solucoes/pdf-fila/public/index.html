@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Extração de texto de PDFs</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; color: #222; }
+    form { display: flex; gap: 12px; align-items: center; padding: 16px; border: 1px solid #ccc; border-radius: 8px; }
+    button { padding: 6px 12px; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-top: 24px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eee; }
+    .na_fila { color: #a36b00; } .processando, .cancelamento_solicitado { color: #0b6fa4; }
+    .concluido { color: #1a7f37; } .erro, .cancelado { color: #c62828; }
+  </style>
+</head>
+<body>
+  <h1>Extração de texto de PDFs</h1>
+  <p>Envie até 10 PDFs (20 MB cada). O progresso chega por Server-Sent Events.</p>
+  <form id="formulario">
+    <input type="file" name="arquivos" accept="application/pdf" multiple required>
+    <button type="submit">Enviar para a fila</button>
+  </form>
+  <p id="mensagem" role="status"></p>
+  <table>
+    <thead><tr><th>Arquivo</th><th>Status</th><th>Páginas</th><th>Ação</th></tr></thead>
+    <tbody id="jobs"></tbody>
+  </table>
+  <script>
+    const formulario = document.querySelector('#formulario');
+    const mensagem = document.querySelector('#mensagem');
+    const corpo = document.querySelector('#jobs');
+    const meusJobs = new Map();
+    const rotulos = {
+      na_fila: 'na fila', iniciado: 'processando', progresso: 'processando',
+      concluido: 'concluído', erro: 'erro', reenfileirado: 'retentativa',
+      cancelado: 'cancelado', cancelamento_solicitado: 'cancelamento solicitado',
+    };
+
+    function desenhar(job) {
+      let linha = corpo.querySelector(`tr[data-id="${job.id}"]`);
+      if (!linha) {
+        linha = document.createElement('tr');
+        linha.dataset.id = job.id;
+        for (let i = 0; i < 4; i += 1) linha.append(document.createElement('td'));
+        corpo.prepend(linha);
+      }
+      const estado = job.tipo ?? job.status;
+      linha.children[0].textContent = job.nome ?? meusJobs.get(job.id)?.nome ?? job.id;
+      linha.children[1].textContent = rotulos[estado] ?? estado;
+      linha.children[1].className = estado;
+      linha.children[2].textContent = `${job.pagina ?? 0}/${job.total ?? job.paginas ?? '?'}`;
+      linha.children[3].replaceChildren();
+
+      if (estado === 'concluido') {
+        const link = Object.assign(document.createElement('a'), {
+          href: `/pdfs/${job.id}/texto`, target: '_blank', rel: 'noopener', textContent: 'ver texto',
+        });
+        linha.children[3].append(link);
+      } else if (['na_fila', 'iniciado', 'progresso', 'reenfileirado'].includes(estado)) {
+        const botao = Object.assign(document.createElement('button'), { textContent: 'cancelar' });
+        botao.addEventListener('click', async () => {
+          const resposta = await fetch(`/pdfs/${job.id}`, { method: 'DELETE' });
+          const dados = await resposta.json();
+          mensagem.textContent = dados.cancelamento === 'solicitado' ? 'Cancelamento solicitado.' : (dados.erro ?? 'Job cancelado.');
+          if (resposta.ok) desenhar({ ...job, tipo: dados.cancelamento === 'solicitado' ? 'cancelamento_solicitado' : 'cancelado' });
+        });
+        linha.children[3].append(botao);
+      }
+    }
+
+    const eventos = new EventSource('/eventos');
+    eventos.onmessage = ({ data }) => {
+      const evento = JSON.parse(data);
+      if (!meusJobs.has(evento.id)) return;
+      desenhar(evento);
+    };
+    eventos.onerror = () => { mensagem.textContent = 'Reconectando ao canal de progresso...'; };
+
+    formulario.addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      mensagem.textContent = 'Enviando arquivos...';
+      try {
+        const resposta = await fetch('/pdfs', { method: 'POST', body: new FormData(formulario) });
+        const dados = await resposta.json();
+        if (!resposta.ok) {
+          mensagem.textContent = dados.erro ?? 'Não foi possível enviar os arquivos.';
+          return;
+        }
+        mensagem.textContent = `${dados.length} arquivo(s) enviado(s) para a fila.`;
+        for (const job of dados) {
+          meusJobs.set(job.id, job);
+          desenhar(job);
+        }
+        formulario.reset();
+      } catch (erro) {
+        mensagem.textContent = `Falha ao enviar: ${erro.message}`;
+      }
+    });
+  </script>
+</body>
+</html>
