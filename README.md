@@ -1,6 +1,6 @@
 # Tutorial: Redis, Filas e JavaScript
 
-> **Arquivos deste tutorial:** [exemplos](exemplos/README.md) · [exercícios](exercicios/README.md) · [projeto de e-mails](filas-redis/README.md) · [projeto de PDFs](pdf-fila/README.md)
+> **Arquivos deste tutorial:** [exemplos](exemplos/README.md) · [exercícios](exercicios/README.md) · [respostas, uma por exercício](solucoes/respostas/README.md) · [projeto de e-mails](filas-redis/README.md) · [projeto de PDFs](pdf-fila/README.md)
 
 
 ## 1. Apresentação
