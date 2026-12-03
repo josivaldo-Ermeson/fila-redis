@@ -2,6 +2,11 @@
 
 As soluções ficam em `solucoes/`, dentro do repositório, e mantêm os exemplos originais em `exemplos/`, `filas-redis/` e `pdf-fila/` sem alterações. Os projetos desta pasta são cópias independentes para comparação. A execução requer Node.js 22 ou superior e Redis 6.2 ou superior, como os projetos do tutorial.
 
+## Respostas separadas
+
+O gabarito também está dividido em [12 arquivos, um por exercício](respostas/README.md). Os arquivos executáveis continuam nesta pasta para consulta e execução.
+
+
 ## Preparar
 
 ```sh
